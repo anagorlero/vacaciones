@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gantt Vacaciones 2026 — RRHH</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;background:#F0EEE9;color:#1a1a1a}
+.topbar{background:#fff;border-bottom:1px solid #e0ddd7;padding:10px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:14px;font-weight:700;color:#0F172A;white-space:nowrap}
+.topbar h1 span{font-size:10px;font-weight:400;color:#94A3B8;margin-left:6px}
+.topbar select,.topbar input{height:28px;font-size:11px;border:1px solid #ddd;border-radius:5px;padding:0 8px;background:#fafafa;color:#111}
+.topbar button{height:28px;padding:0 12px;font-size:11px;border:1px solid #ddd;border-radius:5px;cursor:pointer;background:#fff;white-space:nowrap;color:#111}
+.topbar button:hover{background:#f5f5f5}
+.topbar button.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.topbar .sep{width:1px;height:20px;background:#e0ddd7}
+.kpi-bar{background:#fff;border-bottom:1px solid #e0ddd7;padding:8px 18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.kpi{text-align:center;min-width:72px}
+.kpi .v{font-size:20px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:9px;color:#94A3B8;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.kpi-sep{width:1px;height:32px;background:#e8e8e8}
+.alert-wrap{padding:7px 18px;background:#fffbeb;border-bottom:1px solid #fde68a;display:none;font-size:11px;color:#92400e;font-weight:500}
+.legend{padding:6px 18px;background:#fff;border-bottom:1px solid #e0ddd7;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:#555}
+.leg-sq{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.leg-info{margin-left:auto;font-size:10px;color:#aaa}
+.main{display:flex;overflow:hidden}
+.left-panel{flex-shrink:0;overflow-y:auto;overflow-x:hidden;border-right:2px solid #ccc;background:#fff;position:sticky;left:0;z-index:50}
+.right-panel{flex:1;overflow:auto}
+.fixed-hdr{border-collapse:collapse;width:100%}
+.fixed-hdr th{height:52px;background:#F8F7F4;border-bottom:2px solid #ddd;border-right:1px solid #e0ddd7;font-size:9px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.5px;padding:0 8px;text-align:left;vertical-align:bottom;padding-bottom:7px}
+.sec-row td{background:#EEEBE4;font-size:9px;font-weight:800;letter-spacing:.8px;color:#4B5563;padding:0 10px;border-bottom:1px solid #D1D5DB;vertical-align:middle;text-transform:uppercase}
+.emp-row td{border-bottom:1px solid #F0EDE8;padding:0 8px;vertical-align:middle;white-space:nowrap}
+.emp-row:nth-child(even) td{background:#FAFAF8}
+.emp-row:hover td{background:#EFF6FF!important;cursor:pointer}
+.emp-row td.name{font-weight:500;font-size:11px;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.emp-row td.sector{color:#6B7280;font-size:10px}
+.emp-row td.dias-tot{font-weight:700;text-align:center;font-size:11px}
+.emp-row td.dias-goz{text-align:center;font-size:10px;color:#6B7280}
+.emp-row td.res{text-align:center}
+.badge{display:inline-block;padding:2px 6px;border-radius:8px;font-size:9px;font-weight:700}
+.badge.completa{background:#DCFCE7;color:#15803D}
+.badge.parcial{background:#DBEAFE;color:#1D4ED8}
+.badge.noprog{background:#F3F4F6;color:#6B7280}
+.emp-row td.gcell{padding:0;position:relative}
+.bar{position:absolute;border-radius:4px;display:flex;align-items:center;padding:0 5px;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;cursor:pointer;transition:filter .12s;z-index:2;top:5px;height:20px}
+.bar:hover{filter:brightness(.87)}
+.bar.b15{background:#60A5FA;color:#1E3A8A}
+.bar.b23{background:#A78BFA;color:#3730A3}
+.bar.b30{background:#4ADE80;color:#14532D}
+.bar.b37{background:#FB923C;color:#7C2D12}
+.bar.bx{background:#FBBF24;color:#78350F}
+.bar.noprog{background:#E5E7EB;color:#6B7280;border:1.5px dashed #9CA3AF}
+.bar.overlap{outline:2.5px solid #EF4444;outline-offset:-1px}
+.today-line{position:absolute;top:0;bottom:0;width:2px;background:#EF4444;opacity:.8;z-index:5;pointer-events:none}
+.today-lbl{position:absolute;top:0;font-size:8px;color:#EF4444;font-weight:700;white-space:nowrap;margin-left:3px}
+.feriado-line{position:absolute;top:0;bottom:0;width:1.5px;background:#F59E0B;opacity:.6;z-index:4;pointer-events:none}
+#tooltip{position:fixed;background:#1E293B;color:#F1F5F9;border-radius:8px;padding:10px 14px;font-size:11px;pointer-events:none;display:none;z-index:999;max-width:270px;line-height:1.6}
+#tooltip b{color:#fff;font-size:12px}
+#tooltip .tt-alert{color:#FCA5A5;font-weight:600;margin-top:4px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:420px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal h2{font-size:15px;font-weight:700;margin-bottom:16px;color:#0F172A}
+.modal label{display:block;font-size:10px;color:#6B7280;margin-top:10px;margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.modal input,.modal select,.modal textarea{width:100%;height:30px;font-size:12px;border:1px solid #E5E7EB;border-radius:5px;padding:0 8px;background:#FAFAFA;color:#111}
+.modal textarea{height:52px;padding:7px 8px;resize:vertical}
+.modal-btns{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+.modal-btns button{height:32px;padding:0 16px;border-radius:6px;border:1px solid #ddd;cursor:pointer;font-size:12px;font-weight:600}
+.modal-btns button.save{background:#1D4ED8;color:#fff;border-color:#1D4ED8}
+.modal-btns button.del{background:#FEF2F2;color:#B91C1C;border-color:#FCA5A5}
+@media print{.topbar,.kpi-bar,.alert-wrap,.legend{display:none!important}.main{overflow:visible!important;height:auto!important}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Gantt Vacaciones 2026 <span>RRHH — Planificador Anual</span></h1>
+  <div class="sep"></div>
+  <select id="f-sector" onchange="render()"><option value="">Todos los sectores</option></select>
+  <select id="f-res" onchange="render()">
+    <option value="">Toda resolución</option>
+    <option value="Completa">Lic. completa</option>
+    <option value="Parcial">Lic. parcial</option>
+    <option value="No programada">No programada</option>
+  </select>
+  <input type="text" id="f-q" placeholder="Buscar apellido…" oninput="render()" style="width:140px">
+  <div class="sep"></div>
+  <button id="btn-grp" onclick="toggleGroup()">Agrupar por sector</button>
+  <button onclick="window.print()">Imprimir</button>
+  <button onclick="exportCSV()">Exportar CSV</button>
+  <button onclick="openNew()" style="background:#1D4ED8;color:#fff;border-color:#1D4ED8">+ Agregar</button>
+</div>
+
+<div class="kpi-bar" id="kpis"></div>
+<div class="alert-wrap" id="alert-wrap"></div>
+
+<div class="legend">
+  <span class="leg"><span class="leg-sq" style="background:#60A5FA"></span>15 días</span>
+  <span class="leg"><span class="leg-sq" style="background:#A78BFA"></span>23 días</span>
+  <span class="leg"><span class="leg-sq" style="background:#4ADE80"></span>30 días</span>
+  <span class="leg"><span class="leg-sq" style="background:#FB923C"></span>37 días</span>
+  <span class="leg"><span class="leg-sq" style="background:#FBBF24"></span>Otro</span>
+  <span class="leg"><span class="leg-sq" style="background:#E5E7EB;border:1.5px dashed #9CA3AF"></span>Sin fecha</span>
+  <span class="leg"><span class="leg-sq" style="outline:2px solid #EF4444;background:rgba(239,68,68,.15)"></span>Superposición</span>
+  <span class="leg"><span class="leg-sq" style="background:#F59E0B;opacity:.6"></span>Feriado ARG</span>
+  <span class="leg-info">Clic en barra = editar · Arrastrar = mover fechas · Línea roja = hoy</span>
+</div>
+
+<div class="main" id="main" style="height:calc(100vh - 165px)">
+  <div class="left-panel" id="lp"></div>
+  <div class="right-panel" id="rp"></div>
+</div>
+
+<div id="tooltip"></div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h2 id="m-title">Editar</h2>
+    <label>Apellido y Nombre</label><input id="m-n" type="text">
+    <label>Sector</label><input id="m-s" type="text">
+    <label>Días totales que le corresponden</label>
+    <select id="m-dtot">
+      <option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option>
+      <option value="5">5 días</option><option value="6">6 días</option><option value="7">7 días</option>
+      <option value="8">8 días</option><option value="9">9 días</option><option value="14">14 días</option>
+      <option value="15">15 días</option><option value="16">16 días</option><option value="21">21 días</option>
+      <option value="23">23 días</option><option value="30">30 días</option><option value="37">37 días</option>
+    </select>
+    <label>Días ya gozados en este período</label><input id="m-dgoz" type="number" min="0" max="37" style="width:80px">
+    <label>Fecha de inicio del período</label><input id="m-ini" type="date">
+    <label>Resolución</label>
+    <select id="m-res"><option>Completa</option><option>Parcial</option><option>No programada</option></select>
+    <label>Observaciones</label><textarea id="m-obs"></textarea>
+    <div class="modal-btns">
+      <button class="del" id="m-del" onclick="delEmp()">Eliminar</button>
+      <button onclick="closeModal()">Cancelar</button>
+      <button class="save" onclick="saveModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// NÓMINA REAL — datos corregidos del Excel
+// d_tot = días totales correspondientes al empleado
+// d_goz = días efectivamente gozados en este período (lo que muestra la barra)
+// ═══════════════════════════════════════════════════════════════════════
+const EMPS_RAW = [
+  // GERENCIA
+  {n:"CARLOS GORLERO",s:"Gerencia",d_tot:37,d_goz:9,ini:"2026-01-06",fin:"2026-01-14",res:"Parcial",prog:true,obs:"9 de 37 días gozados"},
+  {n:"ADOLFO GORLERO",s:"Gerencia",d_tot:37,d_goz:9,ini:"2026-03-09",fin:"2026-03-17",res:"Parcial",prog:true,obs:"9 de 37 días gozados"},
+  // ADMINISTRACIÓN
+  {n:"GORNIK ROBERTO MARTIN",s:"Administración",d_tot:37,d_goz:16,ini:"2026-01-16",fin:"2026-01-31",res:"Parcial",prog:true,obs:"16 de 37 días. Se tomó el 06/06/26"},
+  {n:"ROMERO ENRIQUE",s:"Administración",d_tot:37,d_goz:15,ini:"2026-01-19",fin:"2026-02-02",res:"Parcial",prog:true,obs:"15 de 37 días gozados"},
+  {n:"PERMUTO PABLO ALBERTO",s:"Administración",d_tot:15,d_goz:8,ini:"2026-02-09",fin:"2026-02-16",res:"Parcial",prog:true,obs:"8 de 15 días. Día extra por operación de su hijo"},
+  {n:"MARCONETTO FAVIO",s:"Administración",d_tot:15,d_goz:15,ini:"2026-02-23",fin:"2026-03-09",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"RAMIREZ LORENA MARIELA (BIS)",s:"Administración",d_tot:1,d_goz:1,ini:"2026-03-04",fin:"2026-03-04",res:"Parcial",prog:true,obs:"Día suelto (BIS)"},
+  {n:"SALGADO MONTOYA MARIA EUGENIA",s:"Administración",d_tot:30,d_goz:14,ini:"2026-03-09",fin:"2026-03-22",res:"Parcial",prog:true,obs:"14 de 30 días gozados"},
+  {n:"FIDELIIBUS ALEJANDRO",s:"Administración",d_tot:15,d_goz:1,ini:"2026-05-02",fin:"2026-05-02",res:"Parcial",prog:true,obs:"Solo 1 día gozado (02/05). Pendiente hasta 01/09. Aún se deben 2 días de 2025"},
+  {n:"CISNEROS SANCHEZ ALBERTO",s:"Administración",d_tot:30,d_goz:14,ini:"2026-05-18",fin:"2026-05-31",res:"Parcial",prog:true,obs:"14 de 30 días gozados"},
+  {n:"PERMUTO PABLO ALBERTO (BIS)",s:"Administración",d_tot:7,d_goz:7,ini:"2026-06-22",fin:"2026-06-28",res:"Completa",prog:true,obs:"BIS — período complementario"},
+  {n:"RAMIREZ LORENA MARIELA",s:"Administración",d_tot:15,d_goz:14,ini:"2026-07-13",fin:"2026-07-26",res:"Parcial",prog:true,obs:"14 de 15 días gozados"},
+  {n:"SALGADO MONTOYA MARIA EUGENIA (BIS)",s:"Administración",d_tot:16,d_goz:7,ini:"2026-10-05",fin:"2026-10-11",res:"Parcial",prog:true,obs:"BIS — 7 de 16 días restantes"},
+  {n:"SANCHEZ QUIMEY SILENA",s:"Administración",d_tot:15,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:"Licencia parcial iniciada, fecha pendiente"},
+  {n:"SANCHEZ ROCIO BELEN",s:"Administración",d_tot:7,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"SUAREZ IVANA ELIZABETH",s:"Administración",d_tot:3,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"GORNIK ROBERTO MARTIN (TER)",s:"Administración",d_tot:21,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:"21 días restantes pendientes de programar"},
+  {n:"FIDELIIBUS ALEJANDRO (BIS)",s:"Administración",d_tot:14,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:"14 días pendientes"},
+  // MANTENIMIENTO
+  {n:"RAMÍREZ MARCOS LUIS",s:"Mantenimiento",d_tot:37,d_goz:9,ini:"2026-01-06",fin:"2026-01-14",res:"Parcial",prog:true,obs:"9 de 37 días gozados"},
+  {n:"QUILES CARLOS DANIEL",s:"Mantenimiento",d_tot:30,d_goz:30,ini:"2026-01-19",fin:"2026-02-17",res:"Completa",prog:true,obs:"Cobra 15 días"},
+  {n:"MENDOZA MARIO GABRIEL",s:"Mantenimiento",d_tot:30,d_goz:15,ini:"2026-02-02",fin:"2026-02-16",res:"Parcial",prog:true,obs:"15 de 30 días. Se le pagaron los 15 días restantes"},
+  {n:"GONZALEZ CARLOS BERNABE",s:"Mantenimiento",d_tot:15,d_goz:15,ini:"2026-02-23",fin:"2026-03-09",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"TORO DANIEL ALEJANDRO",s:"Mantenimiento",d_tot:6,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"BANEGA HECTOR FERNANDO",s:"Mantenimiento",d_tot:23,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"SUAREZ ROBERTO DANIEL",s:"Mantenimiento",d_tot:23,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  // JEFES
+  {n:"TORANZO SILVIO HORACIO",s:"Jefes",d_tot:30,d_goz:14,ini:"2026-02-02",fin:"2026-02-15",res:"Parcial",prog:true,obs:"14 de 30 días gozados"},
+  {n:"SOSA JUAN CARLOS",s:"Jefes",d_tot:15,d_goz:14,ini:"2026-07-06",fin:"2026-07-19",res:"Parcial",prog:true,obs:"14 de 15 días gozados"},
+  {n:"SALGADO MONTOYA OSCAR ALBERTO",s:"Jefes",d_tot:37,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  // ENV. BOLLERÍA
+  {n:"VOLPI JUAN CRUZ",s:"Env. Bollería",d_tot:7,d_goz:7,ini:"2026-02-02",fin:"2026-02-08",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"NAVARRO ROXANA DEL VALLE",s:"Env. Bollería",d_tot:30,d_goz:30,ini:"2026-06-15",fin:"2026-07-14",res:"Completa",prog:true,obs:"Ya se tomó un día el 09/05/2026"},
+  {n:"DIAZ ALAN JOAQUIN",s:"Env. Bollería",d_tot:5,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"ULLOA PIZAN JORGE",s:"Env. Bollería",d_tot:30,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:"Ya se tomó un día el 09/05/2026"},
+  // REPARTO
+  {n:"LOPEZ MATIAS ANDRES",s:"Reparto",d_tot:30,d_goz:14,ini:"2026-02-16",fin:"2026-03-01",res:"Parcial",prog:true,obs:"14 de 30 días gozados"},
+  {n:"IBANEZ RICHARD EZEQUIEL",s:"Reparto",d_tot:15,d_goz:15,ini:"2026-03-02",fin:"2026-03-16",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"MARENGO EZEQUIEL NICOLAS",s:"Reparto",d_tot:15,d_goz:15,ini:"2026-04-06",fin:"2026-04-20",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"BUZEME JOSE GONZALO",s:"Reparto",d_tot:15,d_goz:14,ini:"2026-03-09",fin:"2026-03-22",res:"Parcial",prog:true,obs:"14 de 15 días gozados"},
+  {n:"GERVAN JONATHAN EMANUEL",s:"Reparto",d_tot:15,d_goz:15,ini:"2026-05-04",fin:"2026-05-18",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"LUDUENA GUSTAVO EZEQUIEL",s:"Reparto",d_tot:1,d_goz:1,ini:"2026-05-26",fin:"2026-05-26",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"BLUMENZON WISTON ISRAEL",s:"Reparto",d_tot:3,d_goz:3,ini:"2026-06-01",fin:"2026-06-03",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"CASTRO CHRISTIAN ANDRES",s:"Reparto",d_tot:2,d_goz:2,ini:"2026-06-08",fin:"2026-06-09",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"DRUDI MARIANO GABRIEL",s:"Reparto",d_tot:2,d_goz:2,ini:"2026-06-22",fin:"2026-06-23",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"MARQUEZ ASTUDILLO DIEGO ALEJANDRO",s:"Reparto",d_tot:3,d_goz:3,ini:"2026-07-06",fin:"2026-07-08",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"RODRIGUEZ RICARDO ROBERTO",s:"Reparto",d_tot:23,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"GARCIA FABBRI IGNACIO",s:"Reparto",d_tot:37,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  // HORNOS
+  {n:"CAMPETELLA FRANCO",s:"Hornos",d_tot:15,d_goz:15,ini:"2026-03-02",fin:"2026-03-16",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"GODOY MARCOS DAMIAN",s:"Hornos",d_tot:8,d_goz:8,ini:"2026-03-02",fin:"2026-03-09",res:"Completa",prog:true,obs:"7 días extra por antigüedad real"},
+  {n:"GUTIERREZ SEBASTIAN SANTIAGO",s:"Hornos",d_tot:15,d_goz:15,ini:"2026-03-23",fin:"2026-04-06",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"DEBERNARDI DAVID EMANUEL",s:"Hornos",d_tot:15,d_goz:15,ini:"2026-04-13",fin:"2026-04-27",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"VOLPI CONTRERAS AUGUSTO GERONIMO",s:"Hornos",d_tot:15,d_goz:15,ini:"2026-04-20",fin:"2026-05-04",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"CABRAL IVAN NICOLAS",s:"Hornos",d_tot:15,d_goz:15,ini:"2026-05-11",fin:"2026-05-25",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"ROSALES PEDRO LUIS",s:"Hornos",d_tot:30,d_goz:0,ini:"2026-06-01",fin:null,res:"Parcial",prog:true,obs:"Inicio 01/06 — fecha fin pendiente de confirmar"},
+  // CORTE
+  {n:"LOPEZ LEANDRO",s:"Corte",d_tot:23,d_goz:23,ini:"2026-03-16",fin:"2026-04-07",res:"Completa",prog:true,obs:"Vendrá el 06/04 — se le deben reponer 2 días"},
+  {n:"SUAREZ SANCHEZ JORGE ALEJANDRO",s:"Corte",d_tot:30,d_goz:30,ini:"2026-03-16",fin:"2026-04-14",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"VIDELA ARIADNA SAMIRA",s:"Corte",d_tot:8,d_goz:8,ini:"2026-04-06",fin:"2026-04-13",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"MERLO FAVIO LEONEL",s:"Corte",d_tot:3,d_goz:3,ini:"2026-04-29",fin:"2026-05-01",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"CANTALE FABRICIO PAULO",s:"Corte",d_tot:30,d_goz:30,ini:"2026-05-04",fin:"2026-06-02",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"SORIA BRISA INES DEL VALLE",s:"Corte",d_tot:15,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"CRIADO ROQUE ALEJANDRO",s:"Corte",d_tot:37,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"CUELLO LUDMILA JACQUELINE",s:"Corte",d_tot:15,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  // PROD. INGLÉS
+  {n:"RE LUCIANO GERMAN",s:"Prod. Inglés",d_tot:30,d_goz:30,ini:"2026-03-02",fin:"2026-03-31",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"CAMPOS NICOLAS EMANUEL",s:"Prod. Inglés",d_tot:15,d_goz:15,ini:"2026-03-30",fin:"2026-04-13",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"MUÑOZ URIEL MAURICIO",s:"Prod. Inglés",d_tot:3,d_goz:3,ini:"2026-04-29",fin:"2026-05-01",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"JIMENEZ HECTOR DANIEL",s:"Prod. Inglés",d_tot:37,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"AYALA GONZALEZ HUGO WALTER",s:"Prod. Inglés",d_tot:15,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"CONTRERAS PINARES ALCIDES",s:"Prod. Inglés",d_tot:30,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  // PROD. BOLLERÍA
+  {n:"ORTIZ JUAN AGUSTIN",s:"Prod. Bollería",d_tot:7,d_goz:7,ini:"2026-04-20",fin:"2026-04-26",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"MONJE JONATHAN EMANUEL",s:"Prod. Bollería",d_tot:3,d_goz:3,ini:"2026-04-27",fin:"2026-04-29",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"CALDERON AGUSTIN GONZALO",s:"Prod. Bollería",d_tot:2,d_goz:2,ini:"2026-04-29",fin:"2026-04-30",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"GARRO PABLO MAXIMILIANO",s:"Prod. Bollería",d_tot:1,d_goz:1,ini:"2026-05-06",fin:"2026-05-06",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"SOSA BRAIAN JOSE",s:"Prod. Bollería",d_tot:5,d_goz:5,ini:"2026-05-07",fin:"2026-05-11",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"CABRAL MARIO CESAR",s:"Prod. Bollería",d_tot:30,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"CUELLO LEANDRO",s:"Prod. Bollería",d_tot:37,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"GONZALEZ ANGEL GABRIEL",s:"Prod. Bollería",d_tot:15,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"PACHECO ALEXIS MAXIMILIANO",s:"Prod. Bollería",d_tot:23,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  {n:"PEREZ HEBER DARIO CEFERINO",s:"Prod. Bollería",d_tot:30,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  // RALLADO
+  {n:"D'AGOSTINO JORGE OSCAR",s:"Rallado",d_tot:37,d_goz:37,ini:"2026-03-16",fin:"2026-04-21",res:"Completa",prog:true,obs:"Licencia completa"},
+  {n:"SALGUERO JUAN ESTEBAN",s:"Rallado",d_tot:30,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+  // LIMPIEZA
+  {n:"PEREZ CARLOS OSCAR",s:"Limpieza",d_tot:30,d_goz:30,ini:"2026-05-26",fin:"2026-06-24",res:"Completa",prog:true,obs:"Licencia completa"},
+  // DISTRIBUIDORA
+  {n:"PUGA MATURANO CRISTIAN DANIEL",s:"Distribuidora",d_tot:23,d_goz:15,ini:"2026-06-29",fin:"2026-07-13",res:"Parcial",prog:true,obs:"15 de 23 días. Desea que se abone el resto"},
+  {n:"ROMERO MARIA BELEN",s:"Distribuidora",d_tot:23,d_goz:15,ini:"2026-06-29",fin:"2026-07-13",res:"Parcial",prog:true,obs:"15 de 23 días. Desea que se abone el resto"},
+  {n:"MURUA LUCAS DANIEL",s:"Distribuidora",d_tot:23,d_goz:0,ini:null,fin:null,res:"No programada",prog:false,obs:""},
+];
+
+// Feriados Argentina 2026 (CORREGIDOS)
+const FERIADOS = [
+  {d:"2026-01-01",n:"Año Nuevo"},
+  {d:"2026-02-16",n:"Carnaval"},
+  {d:"2026-02-17",n:"Carnaval"},
+  {d:"2026-03-24",n:"Día de la Memoria"},   // ← corregido: 24/03 martes
+  {d:"2026-04-02",n:"Malvinas"},
+  {d:"2026-04-03",n:"Viernes Santo"},
+  {d:"2026-05-01",n:"Día del Trabajador"},
+  {d:"2026-05-25",n:"Rev. de Mayo"},
+  {d:"2026-06-15",n:"Güemes"},
+  {d:"2026-06-20",n:"Belgrano"},
+  {d:"2026-07-09",n:"Independencia"},
+  {d:"2026-08-17",n:"San Martín"},
+  {d:"2026-10-12",n:"Diversidad Cultural"},
+  {d:"2026-11-20",n:"Soberanía Nacional"},
+  {d:"2026-12-08",n:"Inmaculada Concepción"},
+  {d:"2026-12-25",n:"Navidad"},
+];
+
+const YEAR=2026, D0=new Date(YEAR,0,1), TOTAL=365;
+const DAY_W=3.5, ROW_H=30, SEP_H=24, HDR_H=52;
+const MCOLS=['#FFF9C4','#FFE0B2','#F8BBD0','#E1BEE7','#BBDEFB','#B2EBF2','#C8E6C9','#FFFDE7','#FCE4EC','#E0F2F1','#E8EAF6','#FBE9E7'];
+const MSHORT=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+function doy(s){if(!s)return null;return Math.round((new Date(s+'T00:00:00')-D0)/86400000);}
+function mStart(m){return Math.round((new Date(YEAR,m,1)-D0)/86400000);}
+function mDays(m){return m<11?mStart(m+1)-mStart(m):TOTAL-mStart(11);}
+function barCls(d){return d===15?'b15':d===23?'b23':d===30?'b30':d===37?'b37':'bx';}
+function fmt(s){if(!s)return '—';const d=new Date(s+'T00:00:00');return d.toLocaleDateString('es-AR',{day:'2-digit',month:'short'});}
+
+let emps=EMPS_RAW.map((e,i)=>({...e,_id:i}));
+let grouped=false, editId=null, addMode=false, drag=null, ovSet=new Set();
+
+function detectOv(list){
+  const bySec={};
+  list.filter(e=>e.prog&&e.ini).forEach(e=>{if(!bySec[e.s])bySec[e.s]=[];bySec[e.s].push(e);});
+  const ov=new Set();
+  Object.values(bySec).forEach(arr=>{
+    for(let a=0;a<arr.length;a++)for(let b=a+1;b<arr.length;b++){
+      const A=arr[a],B=arr[b];
+      const as=doy(A.ini),ae=as+A.d_goz-1,bs=doy(B.ini),be=bs+B.d_goz-1;
+      if(as<=be&&bs<=ae){ov.add(A._id);ov.add(B._id);}
+    }
+  });
+  return ov;
+}
+
+function filtered(){
+  const sec=document.getElementById('f-sector').value;
+  const res=document.getElementById('f-res').value;
+  const q=document.getElementById('f-q').value.toLowerCase();
+  return emps.filter(e=>(!sec||e.s===sec)&&(!res||e.res===res)&&(!q||e.n.toLowerCase().includes(q)));
+}
+
+function rows(list){
+  if(!grouped)return list.slice().sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  const secs=[...new Set(list.map(e=>e.s))].sort((a,b)=>a.localeCompare(b,'es'));
+  const out=[];
+  secs.forEach(s=>{
+    out.push({_sep:true,s});
+    list.filter(e=>e.s===s).sort((a,b)=>a.n.localeCompare(b.n,'es')).forEach(e=>out.push(e));
+  });
+  return out;
+}
+
+function renderKPIs(list,ov){
+  const t=list.length,comp=list.filter(e=>e.res==='Completa').length,parc=list.filter(e=>e.res==='Parcial').length,nop=list.filter(e=>e.res==='No programada').length;
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi"><div class="v">${t}</div><div class="l">Empleados</div></div>
+    <div class="kpi-sep"></div>
+    <div class="kpi"><div class="v" style="color:#15803D">${comp}</div><div class="l">Lic. completa</div></div>
+    <div class="kpi"><div class="v" style="color:#1D4ED8">${parc}</div><div class="l">Lic. parcial</div></div>
+    <div class="kpi"><div class="v" style="color:#6B7280">${nop}</div><div class="l">Sin fecha</div></div>
+    <div class="kpi-sep"></div>
+    <div class="kpi"><div class="v" style="color:#EF4444">${ov.size}</div><div class="l">Superposiciones</div></div>`;
+  const aw=document.getElementById('alert-wrap');
+  if(ov.size){
+    const m={};list.filter(e=>ov.has(e._id)).forEach(e=>{m[e.s]=(m[e.s]||0)+1;});
+    aw.style.display='block';
+    aw.innerHTML='⚠ Superposición detectada en: '+Object.entries(m).map(([s,c])=>`${s} (${c})`).join(' · ');
+  }else aw.style.display='none';
+}
+
+function render(){
+  const list=filtered();
+  ovSet=detectOv(list);
+  renderKPIs(list,ovSet);
+  const rs=rows(list);
+  renderLeft(rs);
+  renderRight(rs);
+  syncScroll();
+}
+
+const LEFT_W=200+90+46+46+80; // name+sector+d_tot+d_goz+res
+
+function renderLeft(rs){
+  const lp=document.getElementById('lp');
+  lp.style.width=LEFT_W+'px';
+  let h=`<table class="fixed-hdr" style="width:${LEFT_W}px"><tr>
+    <th style="width:200px">Apellido y Nombre</th>
+    <th style="width:90px">Sector</th>
+    <th style="width:46px;text-align:center" title="Días totales">D.Tot</th>
+    <th style="width:46px;text-align:center" title="Días gozados">D.Goz</th>
+    <th style="width:80px;text-align:center">Resolución</th>
+  </tr></table>`;
+  h+=`<table style="border-collapse:collapse;width:${LEFT_W}px">`;
+  rs.forEach(r=>{
+    if(r._sep){h+=`<tr class="sec-row" style="height:${SEP_H}px"><td colspan="5">${r.s}</td></tr>`;return;}
+    const ov=ovSet.has(r._id);
+    const bc=r.res==='Completa'?'completa':r.res==='Parcial'?'parcial':'noprog';
+    const ns=ov?'color:#B91C1C;font-weight:700':'';
+    h+=`<tr class="emp-row" style="height:${ROW_H}px" onclick="openEdit(${r._id})">
+      <td class="name" style="width:200px;${ns}" title="${r.n}">${r.n}${ov?' ⚠':''}</td>
+      <td class="sector" style="width:90px">${r.s}</td>
+      <td class="dias-tot" style="width:46px">${r.d_tot}d</td>
+      <td class="dias-goz" style="width:46px">${r.d_goz>0?r.d_goz+'d':'—'}</td>
+      <td class="res" style="width:80px"><span class="badge ${bc}">${r.res==='No programada'?'Sin fecha':r.res}</span></td>
+    </tr>`;
+  });
+  h+=`</table>`;lp.innerHTML=h;
+}
+
+function renderRight(rs){
+  const rp=document.getElementById('rp');
+  const TW=TOTAL*DAY_W;
+  let mHdr='',wHdr='';
+  for(let m=0;m<12;m++){
+    const d=mDays(m),w=d*DAY_W;
+    mHdr+=`<td style="width:${w}px;background:${MCOLS[m]};border-right:1px solid rgba(0,0,0,.08);font-size:10px;font-weight:700;text-align:center;height:28px;vertical-align:middle;color:#374151">${MSHORT[m]}</td>`;
+    let dm=0;
+    while(dm<d){const wd=Math.min(7,d-dm),ww=wd*DAY_W,wn=Math.floor((mStart(m)+dm)/7)+1;
+      wHdr+=`<td style="width:${ww}px;background:${MCOLS[m]}88;border-right:1px solid rgba(0,0,0,.04);font-size:8px;color:#9CA3AF;text-align:center;height:20px;vertical-align:middle">${dm%28===0?'S'+wn:''}</td>`;
+      dm+=wd;}
+  }
+  let html=`<div style="position:relative;width:${TW}px">
+    <table style="border-collapse:collapse;table-layout:fixed;width:${TW}px;position:sticky;top:0;z-index:10"><tr>${mHdr}</tr><tr>${wHdr}</tr></table>
+    <div id="gantt-rows" style="position:relative;width:${TW}px">`;
+
+  rs.forEach((r,ri)=>{
+    if(r._sep){
+      html+=`<div style="height:${SEP_H}px;background:#EEEBE4;border-bottom:1px solid #D1D5DB;display:flex">`;
+      for(let m=0;m<12;m++)html+=`<div style="width:${mDays(m)*DAY_W}px;height:100%;background:${MCOLS[m]}33;flex-shrink:0"></div>`;
+      html+=`</div>`;return;
+    }
+    html+=`<div style="height:${ROW_H}px;position:relative;background:${ri%2?'rgba(0,0,0,.012)':'transparent'};border-bottom:1px solid #F0EDE8">`;
+    for(let m=0;m<12;m++)html+=`<div style="position:absolute;left:${mStart(m)*DAY_W}px;top:0;width:${mDays(m)*DAY_W}px;height:100%;background:${MCOLS[m]}44"></div>`;
+
+    if(r.ini&&r.d_goz>0){
+      const sx=doy(r.ini)*DAY_W, bw=Math.max(r.d_goz*DAY_W,5);
+      const cls=barCls(r.d_tot)+(r.prog?'':' noprog')+(ovSet.has(r._id)?' overlap':'');
+      html+=`<div class="bar ${cls}" style="left:${sx}px;width:${bw}px"
+        data-id="${r._id}"
+        onmouseenter="showTip(event,${r._id})"
+        onmouseleave="hideTip()"
+        onmousedown="startDrag(event,${r._id})"
+        onclick="openEdit(${r._id})">${r.d_goz}d</div>`;
+    } else if(!r.prog){
+      html+=`<div class="bar noprog" style="right:8px;width:${Math.max(r.d_tot*DAY_W,30)}px;opacity:.45" data-id="${r._id}" onclick="openEdit(${r._id})">${r.d_tot}d ?</div>`;
+    }
+    html+=`</div>`;
+  });
+
+  // Today
+  const td=doy(new Date().toISOString().slice(0,10));
+  if(td>=0&&td<365){
+    html+=`<div class="today-line" style="left:${td*DAY_W}px;top:0;height:100%"><span class="today-lbl">Hoy</span></div>`;
+  }
+  // Feriados
+  FERIADOS.forEach(f=>{const fd=doy(f.d);if(fd>=0&&fd<365)html+=`<div class="feriado-line" style="left:${fd*DAY_W}px;top:0;height:100%" title="${f.n}"></div>`;});
+
+  html+=`</div></div>`;rp.innerHTML=html;
+}
+
+function syncScroll(){
+  const lp=document.getElementById('lp'),rp=document.getElementById('rp');
+  rp.onscroll=()=>{lp.scrollTop=rp.scrollTop;};
+  lp.onscroll=()=>{rp.scrollTop=lp.scrollTop;};
+}
+
+// Tooltip
+function showTip(ev,id){
+  const e=emps.find(x=>x._id===id);if(!e)return;
+  const ov=ovSet.has(id);
+  const restantes=e.d_tot-e.d_goz;
+  document.getElementById('tooltip').style.display='block';
+  document.getElementById('tooltip').innerHTML=`<b>${e.n}</b><br>
+    Sector: ${e.s}<br>
+    Días totales: ${e.d_tot}d · Gozados: ${e.d_goz>0?e.d_goz+'d':'—'} · Restantes: ${restantes>0?restantes+'d':'0d'}<br>
+    Período: ${fmt(e.ini)} → ${fmt(e.fin)||'sin confirmar'}<br>
+    Resolución: ${e.res}
+    ${e.obs?`<br><i style="color:#94A3B8">${e.obs}</i>`:''}
+    ${ov?`<div class="tt-alert">⚠ Superposición con otro empleado del sector</div>`:''}`;
+}
+function hideTip(){document.getElementById('tooltip').style.display='none';}
+document.addEventListener('mousemove',ev=>{
+  const tip=document.getElementById('tooltip');
+  if(tip.style.display==='block'){
+    tip.style.left=Math.min(ev.clientX+14,window.innerWidth-280)+'px';
+    tip.style.top=Math.max(ev.clientY-10,10)+'px';
+  }
+});
+
+// Drag
+function startDrag(ev,id){
+  ev.preventDefault();ev.stopPropagation();
+  const e=emps.find(x=>x._id===id);if(!e||!e.ini)return;
+  drag={id,sx:ev.clientX,sd:doy(e.ini),moved:false};
+}
+document.addEventListener('mousemove',ev=>{
+  if(!drag)return;drag.moved=true;
+  const dd=Math.round((ev.clientX-drag.sx)/DAY_W);
+  const e=emps.find(x=>x._id===drag.id);
+  const nd=Math.max(0,Math.min(drag.sd+dd,364-e.d_goz));
+  const ni=new Date(D0.getTime()+nd*86400000);
+  const nf=new Date(ni.getTime()+(e.d_goz-1)*86400000);
+  e.ini=ni.toISOString().slice(0,10);e.fin=nf.toISOString().slice(0,10);
+  const bar=document.querySelector(`[data-id="${drag.id}"]`);
+  if(bar)bar.style.left=(nd*DAY_W)+'px';
+});
+document.addEventListener('mouseup',()=>{if(drag&&drag.moved)render();drag=null;});
+
+// Modal
+function openEdit(id){
+  const e=emps.find(x=>x._id===id);if(!e)return;
+  editId=id;addMode=false;
+  document.getElementById('m-title').textContent='Editar — '+e.n;
+  document.getElementById('m-n').value=e.n;
+  document.getElementById('m-s').value=e.s;
+  document.getElementById('m-dtot').value=String(e.d_tot);
+  document.getElementById('m-dgoz').value=String(e.d_goz||0);
+  document.getElementById('m-ini').value=e.ini||'';
+  document.getElementById('m-res').value=e.res;
+  document.getElementById('m-obs').value=e.obs||'';
+  document.getElementById('m-del').style.display='';
+  document.getElementById('modal').classList.add('open');
+}
+function openNew(){
+  editId=null;addMode=true;
+  document.getElementById('m-title').textContent='Agregar empleado';
+  ['m-n','m-s','m-ini','m-obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-dtot').value='15';
+  document.getElementById('m-dgoz').value='0';
+  document.getElementById('m-res').value='No programada';
+  document.getElementById('m-del').style.display='none';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function saveModal(){
+  const ini=document.getElementById('m-ini').value;
+  const dgoz=Number(document.getElementById('m-dgoz').value);
+  let fin=null;
+  if(ini&&dgoz>0){const f=new Date(ini+'T00:00:00');f.setDate(f.getDate()+dgoz-1);fin=f.toISOString().slice(0,10);}
+  const obj={n:document.getElementById('m-n').value,s:document.getElementById('m-s').value,
+    d_tot:Number(document.getElementById('m-dtot').value),d_goz:dgoz,
+    ini:ini||null,fin,res:document.getElementById('m-res').value,prog:!!(ini&&dgoz>0),
+    obs:document.getElementById('m-obs').value};
+  if(addMode){obj._id=emps.length;emps.push(obj);}
+  else{const i=emps.findIndex(x=>x._id===editId);if(i>=0)emps[i]={...emps[i],...obj};}
+  closeModal();populateSec();render();
+}
+function delEmp(){if(editId===null)return;emps=emps.filter(x=>x._id!==editId);closeModal();render();}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+function exportCSV(){
+  const rows=[['Apellido y Nombre','Sector','Días Totales','Días Gozados','Días Restantes','Inicio','Fin','Resolución','Observaciones']];
+  emps.forEach(e=>rows.push([e.n,e.s,e.d_tot,e.d_goz>0?e.d_goz:'',e.d_tot-e.d_goz,e.ini||'',e.fin||'',e.res,`"${(e.obs||'').replace(/"/g,'""')}"`]));
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));
+  a.download='vacaciones_2026.csv';a.click();
+}
+
+function populateSec(){
+  const sel=document.getElementById('f-sector'),cur=sel.value;
+  while(sel.options.length>1)sel.remove(1);
+  [...new Set(emps.map(e=>e.s))].sort((a,b)=>a.localeCompare(b,'es')).forEach(s=>{
+    const o=document.createElement('option');o.value=s;o.textContent=s;sel.appendChild(o);
+  });sel.value=cur;
+}
+function toggleGroup(){grouped=!grouped;document.getElementById('btn-grp').classList.toggle('active',grouped);render();}
+
+populateSec();render();
+document.getElementById('main').style.height=(window.innerHeight-document.getElementById('main').getBoundingClientRect().top)+'px';
+window.addEventListener('resize',()=>{document.getElementById('main').style.height=(window.innerHeight-document.getElementById('main').getBoundingClientRect().top)+'px';});
+</script>
+</body>
+</html>
